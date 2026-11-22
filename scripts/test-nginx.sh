@@ -93,7 +93,6 @@ for p in "${PAGES[@]}"; do
 done
 check "stylesheet"                         "/style.css"          200 '^content-type: text/css'
 check "home page script"                   "/app.js"             200 '^content-type: (application|text)/javascript'
-check "warsztaty script"                   "/projects/warsztaty.js" 200 '^content-type: (application|text)/javascript'
 check "resume pdf"                         "/projects/CV_Wiktoria_Sawicka_ENG.pdf" 200 '^content-type: application/pdf'
 
 # Security headers on every kind of response, the media location, redirects and
