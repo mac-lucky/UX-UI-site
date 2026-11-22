@@ -309,7 +309,7 @@ footer h1 {
   background-color: transparent;
 }
 
-.resume button {
+.resume-link {
   color: #af6595;
   border: 3px solid #af6595;
   border-radius: 5px;
@@ -333,7 +333,7 @@ footer h1 {
   font-size: 15px;
 }
 
-.resume button:hover {
+.resume-link:hover {
   background-position: 100%;
   color: white;
   letter-spacing: 0.46px;
@@ -370,7 +370,7 @@ footer h1 {
     width: 100%;
   }
 
-  .resume button {
+  .resume-link {
     margin-top: 3rem;
   }
   .layout {
