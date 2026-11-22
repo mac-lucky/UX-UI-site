@@ -151,7 +151,7 @@ check "directory without index is a 404"   "/projects"           404
 check "/50x.html redirects like any page"  "/50x.html"           301 '^location: /50x$'
 check "/50x is gone"                       "/50x"                404
 
-# Per page, two checks on the served HTML.
+# Per page, three checks on the served HTML.
 #
 # 1. Nothing the CSP would block or that would force 'unsafe-inline' back in:
 #    inline <script>, on*= handler attributes, style= attributes, <style>,
@@ -160,6 +160,9 @@ check "/50x is gone"                       "/50x"                404
 # 2. Every third-party URL a page loads is allowed by its CSP directive. A new
 #    library or origin in the HTML fails here instead of silently losing its
 #    styles in the browser. http:// URLs fail too, as mixed content.
+# 3. Every same-origin URL a page links or loads (href, src, srcset, poster)
+#    answers 200, so a typo in a path or a deleted file fails here instead of
+#    showing a broken image or a bare 404. HEAD, so no video or GIF is downloaded.
 csp=$(fetch / | grep -i '^content-security-policy:' | cut -d: -f2-)
 directive() { printf '%s' "$csp" | tr ';' '\n' | sed -n "s/^ *$1 //p"; }
 allowed() {
@@ -219,6 +222,28 @@ for p in "${PAGES[@]}"; do
 		fail=1
 	else
 		printf 'ok    %s\n' "CSP covers what $p loads"
+	fi
+
+	dir=${p%/*}/
+	broken=""
+	while read -r ref; do
+		case $ref in
+		'' | '#'* | *:* | //*) continue ;; # fragments, mailto:, tel:, https:, protocol-relative
+		/*) url=${ref%%#*} ;;
+		*) url=$dir${ref%%#*} ;; # curl collapses the ../ segments
+		esac
+		url=${url// /%20}
+		code=$(curl -sS -I --max-time 10 -o /dev/null -w '%{http_code}' "$BASE$url" 2>/dev/null)
+		[ "$code" = 200 ] || broken="$broken $url($code)"
+	done < <(
+		printf '%s' "$body" | grep -oiE '[[:space:]](href|src|poster)="[^"]*"' | cut -d'"' -f2
+		printf '%s' "$body" | grep -oiE '[[:space:]]srcset="[^"]*"' | cut -d'"' -f2 | tr ',' '\n' | awk '{print $1}'
+	)
+	if [ -n "$broken" ]; then
+		printf 'FAIL  %-50s broken:%s\n' "same-origin URLs on $p resolve" "$broken"
+		fail=1
+	else
+		printf 'ok    %s\n' "same-origin URLs on $p resolve"
 	fi
 done
 
