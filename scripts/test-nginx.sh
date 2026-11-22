@@ -157,10 +157,9 @@ check "/50x is gone"                       "/50x"                404
 #    inline <script>, on*= handler attributes, style= attributes, <style>,
 #    javascript: URLs. No <iframe> either (frame-src falls back to 'self'), and
 #    no same-site link to a .html URL, which costs every click a 301.
-# 2. Every third-party URL a page loads is allowed by its CSP directive. Renovate
-#    bumps the cdnjs URLs in the HTML; a new library or origin there fails here
-#    instead of silently losing its styles in the browser. http:// URLs fail too,
-#    as mixed content.
+# 2. Every third-party URL a page loads is allowed by its CSP directive. A new
+#    library or origin in the HTML fails here instead of silently losing its
+#    styles in the browser. http:// URLs fail too, as mixed content.
 csp=$(fetch / | grep -i '^content-security-policy:' | cut -d: -f2-)
 directive() { printf '%s' "$csp" | tr ';' '\n' | sed -n "s/^ *$1 //p"; }
 allowed() {

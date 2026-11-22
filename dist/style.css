@@ -437,6 +437,11 @@ footer h1 {
   display: none;
 }
 
+.icon svg {
+  width: 2em;
+  height: 2em;
+}
+
 @media (max-width: 800px) {
   .icon {
     display: flex;
