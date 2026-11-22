@@ -125,6 +125,7 @@ check "page is short-lived at the edge"    "/"                   200 'cache-cont
 check "css is short-lived"                 "/style.css"          200 'cache-control:.*s-maxage=60'
 check "image is cached a week"             "/images/LOGO.png"    200 'cache-control:.*max-age=604800' 'cache-control:.*immutable'
 check "video is cached a week"             "/videos/Pomocnik_1.webm" 200 'cache-control:.*max-age=604800' 'cache-control:.*immutable'
+check "mp4 is cached a week"               "/videos/Pomocnik_1.mp4" 200 'cache-control:.*max-age=604800' 'cache-control:.*immutable'
 check "missing image is not cached a week" "/images/no-such.png" 404 '' 'cache-control:.*max-age=604800'
 check "redirect carries the short policy"  "/projects/musicapp.html" 301 'cache-control:.*s-maxage=60'
 
