@@ -151,16 +151,20 @@ check "directory without index is a 404"   "/projects"           404
 check "/50x.html redirects like any page"  "/50x.html"           301 '^location: /50x$'
 check "/50x is gone"                       "/50x"                404
 
-# Per page, three checks on the served HTML.
+# Per page, four checks on the served HTML.
 #
 # 1. Nothing the CSP would block or that would force 'unsafe-inline' back in:
 #    inline <script>, on*= handler attributes, style= attributes, <style>,
 #    javascript: URLs. No <iframe> either (frame-src falls back to 'self'), and
 #    no same-site link to a .html URL, which costs every click a 301.
-# 2. Every third-party URL a page loads is allowed by its CSP directive. A new
+# 2. Attributes an edit can drop without anything looking broken on a desktop:
+#    lang on <html>, alt on every <img>, and muted plus playsinline on every
+#    autoplaying <video> (without them iOS Safari and Chrome's autoplay policy
+#    show only the poster frame).
+# 3. Every third-party URL a page loads is allowed by its CSP directive. A new
 #    library or origin in the HTML fails here instead of silently losing its
 #    styles in the browser. http:// URLs fail too, as mixed content.
-# 3. Every same-origin URL a page links or loads (href, src, srcset, poster)
+# 4. Every same-origin URL a page links or loads (href, src, srcset, poster)
 #    answers 200, so a typo in a path or a deleted file fails here instead of
 #    showing a broken image or a bare 404. HEAD, so no video or GIF is downloaded.
 csp=$(fetch / | grep -i '^content-security-policy:' | cut -d: -f2-)
@@ -176,6 +180,12 @@ allowed() {
 	return 1
 }
 has() { printf '%s' "$body" | grep -qiE "$1"; }
+# Some tag matching $1 (a tag name, optionally followed by a pattern inside the
+# tag) lacks attribute $2.
+lacks() {
+	printf '%s' "$body" | grep -oiE "<($1)([[:space:]/][^>]*)?>" |
+		grep -qviE "[[:space:]]$2([[:space:]=/>])"
+}
 # Third-party URLs in attribute $3 of the tags matching $2 (and, if given, $4).
 # A protocol-relative URL resolves to https: the site is only served over TLS.
 urls() {
@@ -208,6 +218,18 @@ for p in "${PAGES[@]}"; do
 		fail=1
 	else
 		printf 'ok    %s\n' "$p has no inline code or .html links"
+	fi
+
+	found=""
+	lacks html lang && found="$found html-without-lang"
+	lacks img alt && found="$found img-without-alt"
+	lacks 'video[^>]*[[:space:]]autoplay' muted && found="$found autoplay-without-muted"
+	lacks 'video[^>]*[[:space:]]autoplay' playsinline && found="$found autoplay-without-playsinline"
+	if [ -n "$found" ]; then
+		printf 'FAIL  %-50s found:%s\n' "$p has lang, alt text, inline muted autoplay" "$found"
+		fail=1
+	else
+		printf 'ok    %s\n' "$p has lang, alt text, inline muted autoplay"
 	fi
 
 	bad=$(
